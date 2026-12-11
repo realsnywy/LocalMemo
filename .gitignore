@@ -1,0 +1,24 @@
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor and workspace noise
+*.code-workspace
+*.log
+*.tmp
+*.swp
+
+# Dependency folders
+node_modules/
+
+# Local environment files
+.env
+.env.*
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# npm logs
+npm-debug.log*

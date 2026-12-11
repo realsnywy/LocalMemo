@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F8FAF3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111410" media="(prefers-color-scheme: dark)">
+  <title>LocalMemo - Notes and Tasks</title>
+  <meta name="description"
+    content="LocalMemo: an expressive notes and tasks app.">
+
+  <script>
+    // Apply the saved theme before the first paint to avoid a flash.
+    (function () {
+      // Hide icon glyphs until the icon font is ready, so ligature names
+      // such as "check" or "inbox" never flash as text.
+      document.documentElement.classList.add('icons-loading');
+      try {
+        var pref = localStorage.getItem('localmemo_theme') || 'auto';
+        var dark = pref === 'dark' || (pref === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.documentElement.dataset.themePref = pref;
+      } catch (error) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@300..700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,-50..200&display=block">
+
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="assets/localmemo.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="assets/localmemo-dark.svg" media="(prefers-color-scheme: dark)">
+</head>
+
+<body class="fade-in">
+  <div class="app-shell">
+    <!-- Top app bar -->
+    <header class="app-header">
+      <div class="header-content">
+        <div class="app-title-section">
+          <span class="app-icon" role="img" aria-label="LocalMemo"></span>
+          <div class="app-title-copy">
+            <h1 class="app-title">LocalMemo</h1>
+            <p class="app-subtitle" id="app-subtitle">Notes &amp; tasks</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <div class="language-selector" role="group" aria-label="Language">
+            <button class="lang-btn active" data-lang="en">EN</button>
+            <button class="lang-btn" data-lang="pt">PT</button>
+            <button class="lang-btn" data-lang="es">ES</button>
+          </div>
+          <button class="icon-btn" id="theme-btn" title="Theme" aria-label="Theme">
+            <span class="material-symbols-rounded" aria-hidden="true">brightness_auto</span>
+          </button>
+          <button class="icon-btn" id="settings-btn" title="Settings" aria-label="Settings">
+            <span class="material-symbols-rounded" aria-hidden="true">settings</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main content -->
+    <main class="app-main">
+      <section class="toolbar-section" aria-label="Filters and search">
+        <div class="list-filter-row">
+          <div class="lists-tabs" id="lists-tabs-container" role="tablist" aria-label="Lists">
+            <button class="list-tab active" data-list="All" role="tab" aria-selected="true">All</button>
+          </div>
+          <button class="icon-btn tonal" id="list-add-btn" title="Add new list" aria-label="Add new list">
+            <span class="material-symbols-rounded" aria-hidden="true">create_new_folder</span>
+          </button>
+        </div>
+
+        <div class="search-row">
+          <div class="search-container">
+            <span class="material-symbols-rounded search-icon" aria-hidden="true">search</span>
+            <input type="text" id="search-input" class="search-input" placeholder="Search notes and tasks..."
+              autocomplete="off" aria-label="Search notes and tasks">
+          </div>
+          <div class="view-mode-toggle" role="group" aria-label="View mode">
+            <button class="view-mode-btn active" data-mode="grid" title="Grid view" aria-label="Grid view">
+              <span class="material-symbols-rounded" aria-hidden="true">grid_view</span>
+            </button>
+            <button class="view-mode-btn" data-mode="list" title="List view" aria-label="List view">
+              <span class="material-symbols-rounded" aria-hidden="true">view_list</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-row">
+          <div class="filter-buttons" role="group" aria-label="Filter">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="notes">Notes</button>
+            <button class="filter-btn" data-filter="tasks">Tasks</button>
+            <button class="filter-btn" data-filter="archived">Archived</button>
+            <button class="filter-btn" data-filter="trash">Trash</button>
+          </div>
+          <div class="sort-controls">
+            <label for="sort-select" class="visually-hidden">Sort</label>
+            <select id="sort-select" class="form-select">
+              <option value="custom">Custom</option>
+              <option value="name">By name</option>
+              <option value="date">By date</option>
+            </select>
+            <button class="icon-btn" id="sort-direction-btn" title="Toggle sort direction"
+              aria-label="Toggle sort direction">
+              <span class="material-symbols-rounded" aria-hidden="true">swap_vert</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Notes grid -->
+      <section class="notes-container" id="notes-grid">
+        <div class="empty-state">
+          <span class="empty-state-icon material-symbols-rounded" aria-hidden="true">inbox</span>
+          <p>No notes or tasks yet.<br>Create one to get started!</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>2026 @ Snywy</p>
+    </footer>
+  </div>
+
+  <!-- Create FAB menu -->
+  <section class="create-section" aria-label="Create">
+    <div class="create-button-group">
+      <div class="create-btn-menu" id="create-btn-menu">
+        <button class="create-btn-option" id="new-note-btn">
+          <span class="material-symbols-rounded" aria-hidden="true">note_add</span> Note
+        </button>
+        <button class="create-btn-option" id="new-task-btn">
+          <span class="material-symbols-rounded" aria-hidden="true">checklist</span> Task
+        </button>
+      </div>
+      <button class="create-btn-main" id="create-main-btn" title="Create new item" aria-label="Create new item"
+        aria-expanded="false" aria-controls="create-btn-menu">
+        <span class="material-symbols-rounded" aria-hidden="true">add</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Settings modal -->
+  <div class="modal" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-overlay" id="modal-overlay"></div>
+    <div class="modal-content settings-modal">
+      <div class="modal-header">
+        <h2 id="settings-title">Settings</h2>
+        <button class="close-btn" id="close-settings-btn" aria-label="Close settings">
+          <span class="material-symbols-rounded" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <!-- Appearance -->
+        <div class="settings-section">
+          <h3 id="appearance-title">Appearance</h3>
+          <p class="settings-description" id="appearance-desc">Choose how LocalMemo looks. System follows your
+            operating system preference.</p>
+          <div class="theme-choices" role="group" aria-label="Theme">
+            <button class="theme-choice" data-theme-choice="auto">
+              <span class="material-symbols-rounded" aria-hidden="true">brightness_auto</span>
+              <span id="theme-auto-label">System</span>
+            </button>
+            <button class="theme-choice" data-theme-choice="light">
+              <span class="material-symbols-rounded" aria-hidden="true">light_mode</span>
+              <span id="theme-light-label">Light</span>
+            </button>
+            <button class="theme-choice" data-theme-choice="dark">
+              <span class="material-symbols-rounded" aria-hidden="true">dark_mode</span>
+              <span id="theme-dark-label">Dark</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Data -->
+        <div class="settings-section">
+          <h3 id="data-title">Data</h3>
+          <p class="settings-description" id="data-desc">Everything is stored locally. Export a JSON backup or
+            restore one you already have.</p>
+          <div class="button-group">
+            <button class="create-btn secondary" id="export-data-btn">
+              <span class="material-symbols-rounded" aria-hidden="true">download</span> Export Data (JSON)
+            </button>
+            <button class="create-btn secondary" id="import-data-btn">
+              <span class="material-symbols-rounded" aria-hidden="true">upload</span> Import Data (JSON)
+            </button>
+            <input type="file" id="import-file-input" accept=".json" style="display: none;">
+          </div>
+        </div>
+
+        <!-- Danger zone -->
+        <div class="settings-section danger-section">
+          <h3 id="danger-zone-title">Danger Zone</h3>
+          <button class="create-btn danger" id="clear-all-btn">
+            <span class="material-symbols-rounded" aria-hidden="true">warning</span> Delete All Local Data
+          </button>
+          <small id="danger-zone-desc">This action is irreversible and cannot be undone!</small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="create-btn primary" id="close-modal-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Note editor modal -->
+  <div class="modal" id="note-editor-modal" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+    <div class="modal-overlay" id="note-editor-overlay"></div>
+    <div class="modal-content note-editor-modal">
+      <div class="modal-header">
+        <h2 id="editor-title">New Note</h2>
+        <button class="close-btn" id="close-editor-btn" aria-label="Close editor">
+          <span class="material-symbols-rounded" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="editor-content">
+          <div id="editor-tabs" class="editor-tabs" role="tablist" aria-label="Item type">
+            <button class="editor-tab active" data-tab="note" role="tab">Note</button>
+            <button class="editor-tab" data-tab="task" role="tab">Task</button>
+          </div>
+
+          <div class="editor-meta">
+            <div class="meta-grid">
+              <div class="form-group">
+                <label for="item-list-input" id="item-list-label">List</label>
+                <input type="text" id="item-list-input" class="form-input" placeholder="Main list" autocomplete="off">
+              </div>
+              <div class="form-group">
+                <label for="item-tags-input" id="item-tags-label">Tags</label>
+                <input type="text" id="item-tags-input" class="form-input" placeholder="work, ideas, personal"
+                  autocomplete="off">
+              </div>
+              <div class="form-group">
+                <label for="item-reminder-input" id="item-reminder-label">Reminder</label>
+                <input type="datetime-local" id="item-reminder-input" class="form-input" autocomplete="off">
+              </div>
+            </div>
+            <div class="banner-section" id="banner-section">
+              <div class="form-group">
+                <label for="note-banner-url-input" id="note-banner-label">Banner image</label>
+                <input type="url" id="note-banner-url-input" class="form-input"
+                  placeholder="https://example.com/image.jpg" autocomplete="off">
+              </div>
+              <div class="banner-actions">
+                <label class="create-btn secondary banner-upload-btn" for="note-banner-file-input">
+                  <span class="material-symbols-rounded" aria-hidden="true">upload</span>
+                  <span id="note-banner-upload-label">Upload image</span>
+                </label>
+                <input type="file" id="note-banner-file-input" accept="image/*" hidden>
+                <button type="button" class="create-btn secondary" id="clear-banner-btn">
+                  <span class="material-symbols-rounded" aria-hidden="true">hide_image</span>
+                  <span id="clear-banner-label">Clear banner</span>
+                </button>
+              </div>
+              <div class="banner-preview-group">
+                <p class="editor-meta-note" id="banner-preview-label">Preview</p>
+                <div class="banner-preview" id="banner-preview">
+                  <img id="banner-preview-image" alt="" hidden>
+                  <div class="banner-preview-empty" id="banner-preview-empty">No banner selected.</div>
+                </div>
+              </div>
+            </div>
+            <p class="editor-meta-note" id="editor-markdown-note">Markdown is supported in note content.</p>
+          </div>
+
+          <!-- Note editor -->
+          <div id="note-tab" class="editor-tab-content active">
+            <input type="text" id="note-title-input" class="editor-title" placeholder="Note title (optional)"
+              autocomplete="off">
+            <div class="note-editor-layout">
+              <div class="editor-toolbar" id="note-editor-toolbar" aria-label="Formatting toolbar">
+                <button type="button" class="toolbar-btn" id="note-bold-btn" data-action="bold" title="Bold"
+                  aria-label="Bold">
+                  <span class="material-symbols-rounded" aria-hidden="true">format_bold</span>
+                </button>
+                <button type="button" class="toolbar-btn" id="note-italic-btn" data-action="italic" title="Italic"
+                  aria-label="Italic">
+                  <span class="material-symbols-rounded" aria-hidden="true">format_italic</span>
+                </button>
+                <span class="toolbar-divider" aria-hidden="true"></span>
+                <button type="button" class="toolbar-btn" id="note-heading-h1-btn" data-action="heading"
+                  title="Heading 1" aria-label="Heading 1">
+                  <span class="material-symbols-rounded" aria-hidden="true">format_h1</span>
+                </button>
+                <button type="button" class="toolbar-btn" id="note-heading-h2-btn" data-action="heading2"
+                  title="Heading 2" aria-label="Heading 2">
+                  <span class="material-symbols-rounded" aria-hidden="true">format_h2</span>
+                </button>
+                <button type="button" class="toolbar-btn" id="note-heading-h3-btn" data-action="heading3"
+                  title="Heading 3" aria-label="Heading 3">
+                  <span class="material-symbols-rounded" aria-hidden="true">format_h3</span>
+                </button>
+                <span class="toolbar-divider" aria-hidden="true"></span>
+                <button type="button" class="toolbar-btn" id="note-list-btn" data-action="bulletList"
+                  title="Bullet list" aria-label="Bullet list">
+                  <span class="material-symbols-rounded" aria-hidden="true">format_list_bulleted</span>
+                </button>
+                <button type="button" class="toolbar-btn" id="note-code-btn" data-action="code" title="Inline code"
+                  aria-label="Inline code">
+                  <span class="material-symbols-rounded" aria-hidden="true">code</span>
+                </button>
+              </div>
+              <div class="note-editor-split">
+                <div class="note-editor-pane note-editor-input-pane">
+                  <textarea id="note-content-input" class="editor-textarea"
+                    placeholder="Write your note here... (Markdown supported)"></textarea>
+                </div>
+                <div class="note-editor-pane note-editor-preview-pane">
+                  <div class="note-editor-preview-header">
+                    <span id="note-preview-label">Live preview</span>
+                    <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
+                  </div>
+                  <div id="note-content-preview" class="note-content-preview markdown-content"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Task editor -->
+          <div id="task-tab" class="editor-tab-content">
+            <input type="text" id="task-title-input" class="editor-title" placeholder="Task title" autocomplete="off">
+            <div id="task-items-container" class="task-items-container">
+              <!-- Task items are added dynamically -->
+            </div>
+            <button class="add-task-item-btn" id="add-task-item-btn">
+              <span class="material-symbols-rounded" aria-hidden="true">add</span> Add Item
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="create-btn secondary" id="cancel-editor-btn">Cancel</button>
+        <button class="create-btn primary" id="save-editor-btn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Context menu -->
+  <div class="context-menu" id="context-menu" role="menu">
+    <button class="context-menu-item" data-action="edit" role="menuitem">
+      <span class="material-symbols-rounded" aria-hidden="true">edit</span> Edit
+    </button>
+    <button class="context-menu-item" data-action="duplicate" role="menuitem">
+      <span class="material-symbols-rounded" aria-hidden="true">content_copy</span> Duplicate
+    </button>
+    <button class="context-menu-item" data-action="unarchive" role="menuitem" style="display: none;">
+      <span class="material-symbols-rounded" aria-hidden="true">unarchive</span> Unarchive
+    </button>
+    <button class="context-menu-item" data-action="restore" role="menuitem" style="display: none;">
+      <span class="material-symbols-rounded" aria-hidden="true">restore</span> Restore
+    </button>
+    <button class="context-menu-item" data-action="print" role="menuitem">
+      <span class="material-symbols-rounded" aria-hidden="true">print</span> Print
+    </button>
+  </div>
+
+  <!-- App dialog -->
+  <div class="modal app-dialog-modal" id="app-dialog-modal" role="alertdialog" aria-modal="true"
+    aria-labelledby="app-dialog-title">
+    <div class="modal-overlay" id="app-dialog-overlay"></div>
+    <div class="modal-content app-dialog-content">
+      <div class="modal-header">
+        <h2 id="app-dialog-title">Notice</h2>
+        <button class="close-btn" id="app-dialog-close-btn" aria-label="Close dialog">
+          <span class="material-symbols-rounded" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="app-dialog-message"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="create-btn secondary" id="app-dialog-cancel-btn">Cancel</button>
+        <button class="create-btn primary" id="app-dialog-confirm-btn">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="i18n.js"></script>
+  <script>
+    // Reveal icon glyphs once the icon font has settled (with a safety timeout).
+    (function () {
+      var root = document.documentElement;
+      function reveal() {
+        root.classList.remove('icons-loading');
+        root.classList.add('icons-ready');
+      }
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(reveal);
+      } else {
+        window.addEventListener('load', reveal);
+      }
+      setTimeout(reveal, 3000);
+    })();
+  </script>
+  <script type="module" src="modules/ui.js"></script>
+</body>
+
+</html>
