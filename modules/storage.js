@@ -1,5 +1,5 @@
 // modules/storage.js - Local persistence and CRUD for notes and tasks.
-import { STORAGE_KEY, STORAGE_LISTS_KEY } from './constants.js';
+import { STORAGE_KEY, STORAGE_LISTS_KEY, COLORS, COLORS_DEFAULT } from './constants.js';
 import { normalizeMetadata } from './models.js';
 
 /** Generate a reasonably unique ID without requiring a secure context. */
@@ -9,6 +9,59 @@ function createId() {
 
 function nowIso() {
   return new Date().toISOString();
+}
+
+function normalizeOrder(value, fallback) {
+  const order = Number(value);
+  return Number.isFinite(order) ? order : fallback;
+}
+
+function normalizeId(value) {
+  const id = value != null ? String(value) : '';
+  return id || createId();
+}
+
+function normalizeNote(note, index = 0) {
+  const source = note && typeof note === 'object' ? note : {};
+  const timestamp = nowIso();
+  const createdAt = source.createdAt || timestamp;
+  return {
+    ...source,
+    id: normalizeId(source.id),
+    type: 'note',
+    title: String(source.title ?? ''),
+    content: String(source.content ?? ''),
+    color: COLORS.includes(source.color) ? source.color : COLORS_DEFAULT,
+    order: normalizeOrder(source.order, index + 1),
+    createdAt,
+    updatedAt: source.updatedAt || createdAt,
+    ...normalizeMetadata(source),
+  };
+}
+
+function normalizeTask(task, index = 0) {
+  const source = task && typeof task === 'object' ? task : {};
+  const timestamp = nowIso();
+  const createdAt = source.createdAt || timestamp;
+  const sourceItems = Array.isArray(source.items) ? source.items : [];
+  return {
+    ...source,
+    id: normalizeId(source.id),
+    type: 'task',
+    title: String(source.title ?? ''),
+    items: sourceItems
+      .filter(item => item && typeof item === 'object')
+      .map((item, itemIndex) => ({
+        id: normalizeId(item.id),
+        text: String(item.text ?? ''),
+        completed: Boolean(item.completed),
+        order: normalizeOrder(item.order, itemIndex),
+      })),
+    order: normalizeOrder(source.order, index + 1),
+    createdAt,
+    updatedAt: source.updatedAt || createdAt,
+    ...normalizeMetadata(source),
+  };
 }
 
 /**
@@ -23,9 +76,10 @@ export class DataManager {
   loadFromStorage() {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      const data = stored ? JSON.parse(stored) : { notes: [], tasks: [] };
-      data.notes = (data.notes || []).map(note => ({ ...note, createdAt: note.createdAt || nowIso() }));
-      data.tasks = (data.tasks || []).map(task => ({ ...task, createdAt: task.createdAt || nowIso() }));
+      const parsed = stored ? JSON.parse(stored) : {};
+      const data = parsed && typeof parsed === 'object' ? parsed : {};
+      data.notes = (Array.isArray(data.notes) ? data.notes : []).map((note, index) => normalizeNote(note, index));
+      data.tasks = (Array.isArray(data.tasks) ? data.tasks : []).map((task, index) => normalizeTask(task, index));
       return data;
     } catch (error) {
       console.error('Failed to load data from localStorage:', error);
@@ -52,7 +106,7 @@ export class DataManager {
       type: 'note',
       title: title.trim(),
       content: content.trim(),
-      color,
+      color: COLORS.includes(color) ? color : COLORS_DEFAULT,
       order: this.data.notes.length + 1,
       createdAt: timestamp,
       updatedAt: timestamp,
@@ -69,7 +123,7 @@ export class DataManager {
 
     note.title = title.trim();
     note.content = content.trim();
-    note.color = color;
+    note.color = COLORS.includes(color) ? color : COLORS_DEFAULT;
     Object.assign(note, normalizeMetadata(metadata, note));
     note.updatedAt = nowIso();
     note.createdAt ||= note.updatedAt;
@@ -206,18 +260,18 @@ export class DataManager {
 
   togglePinned(id, type) {
     const item = this.getItemById(id, type);
-    return item ? this.updateItemState(id, type, { pinned: !Boolean(item.pinned) }) : null;
+    return item ? this.updateItemState(id, type, { pinned: !item.pinned }) : null;
   }
 
   toggleArchived(id, type) {
     const item = this.getItemById(id, type);
     if (!item) return null;
-    return this.updateItemState(id, type, { archived: !Boolean(item.archived), trashed: false });
+    return this.updateItemState(id, type, { archived: !item.archived, trashed: false });
   }
 
   toggleTrash(id, type) {
     const item = this.getItemById(id, type);
-    return item ? this.updateItemState(id, type, { trashed: !Boolean(item.trashed) }) : null;
+    return item ? this.updateItemState(id, type, { trashed: !item.trashed }) : null;
   }
 
   getAllItems() {
@@ -246,7 +300,10 @@ export class DataManager {
       const isValid = Array.isArray(imported?.notes) && Array.isArray(imported?.tasks);
       if (!isValid) return false;
 
-      this.data = imported;
+      this.data = {
+        notes: imported.notes.map((note, index) => normalizeNote(note, index)),
+        tasks: imported.tasks.map((task, index) => normalizeTask(task, index)),
+      };
       this.saveToStorage();
       return true;
     } catch (error) {

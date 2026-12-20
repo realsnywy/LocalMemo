@@ -20,6 +20,8 @@ const i18n = {
       themeDarkChoice: 'Dark',
       dataTitle: 'Data',
       dataDesc: 'Everything is stored locally. Export a JSON backup or restore one you already have.',
+      sortAscending: 'Ascending',
+      sortDescending: 'Descending',
 
       // Buttons
       newNote: 'Add Note',
@@ -113,7 +115,6 @@ const i18n = {
       unpin: 'Unpin',
       archive: 'Archive',
       unarchive: 'Unarchive',
-      trash: 'Trash',
       restore: 'Restore',
       print: 'Print',
 
@@ -142,6 +143,8 @@ const i18n = {
       themeDarkChoice: 'Escuro',
       dataTitle: 'Dados',
       dataDesc: 'Tudo é armazenado localmente. Exporte um backup JSON ou restaure um que você já tenha.',
+      sortAscending: 'Crescente',
+      sortDescending: 'Decrescente',
 
       // Buttons
       newNote: 'Adicionar Nota',
@@ -235,7 +238,6 @@ const i18n = {
       unpin: 'Desafixar',
       archive: 'Arquivar',
       unarchive: 'Desarquivar',
-      trash: 'Lixeira',
       restore: 'Restaurar',
       print: 'Imprimir',
 
@@ -264,6 +266,8 @@ const i18n = {
       themeDarkChoice: 'Oscuro',
       dataTitle: 'Datos',
       dataDesc: 'Todo se guarda localmente. Exporta una copia JSON o restaura una que ya tengas.',
+      sortAscending: 'Ascendente',
+      sortDescending: 'Descendente',
 
       // Buttons
       newNote: 'Agregar nota',
@@ -357,7 +361,6 @@ const i18n = {
       unpin: 'Desfijar',
       archive: 'Archivar',
       unarchive: 'Desarchivar',
-      trash: 'Papelera',
       restore: 'Restaurar',
       print: 'Imprimir',
 
