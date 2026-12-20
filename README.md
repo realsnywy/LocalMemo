@@ -8,6 +8,10 @@ LocalMemo is a lightweight notes and tasks app built with vanilla HTML, CSS, and
 
 The interface follows the **Material 3 Expressive** design guidelines: tonal color roles, large soft shapes, variable typography, expressive motion, and a full light/dark theme.
 
+<p align="center">
+  <img src="screenshot.png" alt="LocalMemo screenshot" width="900">
+</p>
+
 ## Highlights
 
 - MD3 Expressive design system with light, dark, and system-following themes.
